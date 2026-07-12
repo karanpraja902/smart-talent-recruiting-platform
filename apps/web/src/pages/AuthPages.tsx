@@ -5,6 +5,24 @@ import { LogIn, UserPlus, KeyRound, ArrowLeft, Eye, EyeOff, ShieldAlert, Sparkle
 import { UserRole } from '../types';
 import { api } from '../services/api';
 
+const verificationRequests = new Map<string, Promise<string>>();
+
+const verifyEmailToken = (token: string): Promise<string> => {
+  const existingRequest = verificationRequests.get(token);
+  if (existingRequest) return existingRequest;
+
+  const request = api
+    .get('/auth/verify-email', { params: { token } })
+    .then((response) => response.data?.message || 'Email verified successfully.')
+    .catch((error) => {
+      verificationRequests.delete(token);
+      throw error;
+    });
+
+  verificationRequests.set(token, request);
+  return request;
+};
+
 export const LoginPage: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
@@ -342,6 +360,9 @@ export const VerifyEmailPage: React.FC = () => {
   const location = useLocation();
   const [status, setStatus] = useState<'loading' | 'success' | 'error'>('loading');
   const [message, setMessage] = useState('Verifying your email address...');
+  const [email, setEmail] = useState('');
+  const [isResending, setIsResending] = useState(false);
+  const [resendMessage, setResendMessage] = useState('');
 
   useEffect(() => {
     const token = new URLSearchParams(location.search).get('token');
@@ -352,16 +373,31 @@ export const VerifyEmailPage: React.FC = () => {
       return;
     }
 
-    api.get('/auth/verify-email', { params: { token } })
-      .then((response) => {
+    verifyEmailToken(token)
+      .then((successMessage) => {
         setStatus('success');
-        setMessage(response.data?.message || 'Email verified successfully.');
+        setMessage(successMessage);
       })
       .catch((error) => {
         setStatus('error');
         setMessage(error.response?.data?.message || 'Unable to verify this email link.');
       });
   }, [location.search]);
+
+  const handleResend = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setIsResending(true);
+    setResendMessage('');
+
+    try {
+      const response = await api.post('/auth/resend-verification-email', { email });
+      setResendMessage(response.data?.message || 'A new verification email has been sent.');
+    } catch (error: any) {
+      setResendMessage(error.response?.data?.message || 'Unable to resend the verification email.');
+    } finally {
+      setIsResending(false);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center px-4">
@@ -379,6 +415,30 @@ export const VerifyEmailPage: React.FC = () => {
           {status === 'loading' ? 'Verifying email' : status === 'success' ? 'Email verified' : 'Verification failed'}
         </h1>
         <p className="mt-3 text-sm text-slate-500 dark:text-slate-400">{message}</p>
+        {status === 'error' && (
+          <form onSubmit={handleResend} className="mt-6 space-y-3 text-left">
+            <label htmlFor="verification-email" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+              Email address
+            </label>
+            <input
+              id="verification-email"
+              type="email"
+              required
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              placeholder="you@example.com"
+              className="w-full rounded-xl border border-slate-300 bg-transparent p-3 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:border-slate-700 dark:text-slate-100"
+            />
+            <button
+              type="submit"
+              disabled={isResending}
+              className="inline-flex w-full justify-center rounded-xl border border-indigo-600 px-4 py-3 text-sm font-semibold text-indigo-600 hover:bg-indigo-50 disabled:opacity-50 dark:text-indigo-400 dark:hover:bg-indigo-950/20"
+            >
+              {isResending ? 'Sending…' : 'Send a new verification link'}
+            </button>
+            {resendMessage && <p className="text-center text-xs text-slate-500 dark:text-slate-400">{resendMessage}</p>}
+          </form>
+        )}
         {status !== 'loading' && (
           <Link to="/login" className="mt-6 inline-flex w-full justify-center rounded-xl bg-indigo-600 px-4 py-3 text-sm font-semibold text-white hover:bg-indigo-700">
             Continue to login
