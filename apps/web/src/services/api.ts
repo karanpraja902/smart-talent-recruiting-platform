@@ -8,8 +8,8 @@ export const API_STORAGE_KEYS = {
 
 // Retrieve configured API URL or fall back to /api or env variable
 export const getApiUrl = (): string => {
-  return localStorage.getItem(API_STORAGE_KEYS.API_URL) || 
-         (import.meta as any).env?.VITE_API_URL || 
+  return (import.meta as any).env?.VITE_API_URL ||
+         localStorage.getItem(API_STORAGE_KEYS.API_URL) ||
          'https://ais-dev-gtylpwn636ysgdybbcev4z-1018900589628.asia-southeast1.run.app/api'; 
          // Fallback to current development app's server-supported API endpoint or '/api'
 };

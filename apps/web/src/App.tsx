@@ -2,6 +2,7 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import {
   LoginPage,
   RegisterPage,
+  VerifyEmailPage,
   ForgotPasswordPage,
   ResetPasswordPage,
 } from './pages/AuthPages';
@@ -37,6 +38,7 @@ export default function App() {
         {/* Public authentication routes */}
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
+        <Route path="/verify-email" element={<VerifyEmailPage />} />
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
         <Route path="/reset-password" element={<ResetPasswordPage />} />
 

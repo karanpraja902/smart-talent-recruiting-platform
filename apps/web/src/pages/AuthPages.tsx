@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { useAuthStore } from '../store';
 import { LogIn, UserPlus, KeyRound, ArrowLeft, Eye, EyeOff, ShieldAlert, Sparkles, Building2 } from 'lucide-react';
@@ -333,6 +333,57 @@ export const RegisterPage: React.FC = () => {
             </button>
           </form>
         </div>
+      </div>
+    </div>
+  );
+};
+
+export const VerifyEmailPage: React.FC = () => {
+  const location = useLocation();
+  const [status, setStatus] = useState<'loading' | 'success' | 'error'>('loading');
+  const [message, setMessage] = useState('Verifying your email address...');
+
+  useEffect(() => {
+    const token = new URLSearchParams(location.search).get('token');
+
+    if (!token) {
+      setStatus('error');
+      setMessage('The verification link is missing its token.');
+      return;
+    }
+
+    api.get('/auth/verify-email', { params: { token } })
+      .then((response) => {
+        setStatus('success');
+        setMessage(response.data?.message || 'Email verified successfully.');
+      })
+      .catch((error) => {
+        setStatus('error');
+        setMessage(error.response?.data?.message || 'Unable to verify this email link.');
+      });
+  }, [location.search]);
+
+  return (
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center px-4">
+      <div className="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-8 text-center shadow-xl">
+        <div className={`w-12 h-12 mx-auto rounded-full flex items-center justify-center text-xl font-bold ${
+          status === 'success'
+            ? 'bg-emerald-100 text-emerald-600'
+            : status === 'error'
+              ? 'bg-rose-100 text-rose-600'
+              : 'bg-indigo-100 text-indigo-600'
+        }`}>
+          {status === 'loading' ? '…' : status === 'success' ? '✓' : '!'}
+        </div>
+        <h1 className="mt-5 text-2xl font-bold text-slate-900 dark:text-slate-100">
+          {status === 'loading' ? 'Verifying email' : status === 'success' ? 'Email verified' : 'Verification failed'}
+        </h1>
+        <p className="mt-3 text-sm text-slate-500 dark:text-slate-400">{message}</p>
+        {status !== 'loading' && (
+          <Link to="/login" className="mt-6 inline-flex w-full justify-center rounded-xl bg-indigo-600 px-4 py-3 text-sm font-semibold text-white hover:bg-indigo-700">
+            Continue to login
+          </Link>
+        )}
       </div>
     </div>
   );

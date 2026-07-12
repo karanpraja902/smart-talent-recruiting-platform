@@ -3,9 +3,10 @@ import { sendEmail } from "../mail/mail.service";
 import { env } from "../config/env";
 import logger from "../config/logger";
 import { emailSentCounter } from "../metrics/app.metrics";
+import { EMAIL_QUEUE_NAME } from "../queues/email.queue";
 
 new Worker(
-  "emails",
+  EMAIL_QUEUE_NAME,
   async (job) => {
     logger.info("Processing email job", {
       requestId: job.data.requestId,

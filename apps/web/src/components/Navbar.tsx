@@ -274,10 +274,10 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar }) => {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setCustomApiUrl('http://localhost:3000/api')}
+                  onClick={() => setCustomApiUrl('http://localhost:3001/api/v1')}
                   className="px-3 py-1.5 text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-center font-medium"
                 >
-                  Localhost (3000)
+                  Local API (3001)
                 </button>
               </div>
 
